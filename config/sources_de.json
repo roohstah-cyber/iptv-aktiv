@@ -1,0 +1,15 @@
+{
+  "language": "deu",
+  "name": "IPTV Aktiv Deutsch",
+  "enabled": true,
+  "sources": [
+    {
+      "name": "IPTV-ORG German",
+      "url": "https://iptv-org.github.io/iptv/languages/deu.m3u",
+      "type": "m3u",
+      "enabled": true,
+      "priority": 100,
+      "review_required": true
+    }
+  ]
+}
