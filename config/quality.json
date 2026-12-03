@@ -1,0 +1,43 @@
+{
+  "project": "IPTV Aktiv",
+  "languages": ["de", "pl"],
+  "curation": {
+    "require_approval": true,
+    "official_sources_preferred": true,
+    "free_to_watch_only": true,
+    "allow_drm": false,
+    "allow_geobypass": false,
+    "include_fast": true
+  },
+  "deduplication": {
+    "enabled": true,
+    "by_url": true,
+    "by_channel_id": true,
+    "normalize_names": true,
+    "preserve_regional": true,
+    "preserve_timeshift": true,
+    "prefer_hd": true,
+    "keep_backup_streams": true
+  },
+  "healthcheck": {
+    "passive_enabled": true,
+    "active_enabled": true,
+    "timeout_seconds": 15,
+    "max_parallel_checks": 8,
+    "unstable_after_failures": 2,
+    "passive_after_failures": 3,
+    "reactivate_on_success": true
+  },
+  "epg": {
+    "enabled": true,
+    "match_channel_ids": true,
+    "remove_duplicates": true,
+    "require_redistribution_permission": true
+  },
+  "publication": {
+    "separate_languages": true,
+    "minimum_retention_ratio": 0.6,
+    "protect_last_valid_version": true,
+    "update_interval_hours": 6
+  }
+}
