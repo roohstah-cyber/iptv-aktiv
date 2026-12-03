@@ -3,7 +3,7 @@ name: IPTV Aktiv - Update and Deploy
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 * * * *'
+    - cron: '23 */6 * * *'
 
 permissions:
   contents: write
