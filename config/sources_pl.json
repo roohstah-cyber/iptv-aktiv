@@ -1,0 +1,15 @@
+{
+  "language": "pol",
+  "name": "IPTV Aktiv Polski",
+  "enabled": true,
+  "sources": [
+    {
+      "name": "IPTV-ORG Polish",
+      "url": "https://iptv-org.github.io/iptv/languages/pol.m3u",
+      "type": "m3u",
+      "enabled": true,
+      "priority": 100,
+      "review_required": true
+    }
+  ]
+}
