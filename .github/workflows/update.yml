@@ -2,12 +2,11 @@ name: IPTV Aktiv - Update and Deploy
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
+  schedule:
+    - cron: '23 * * * *'
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -18,28 +17,63 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     environment:
       name: github-pages
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Quellen abgleichen
+        id: refresh
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          curl --fail --silent --show-error --max-time 30 https://iptv-org.github.io/iptv/languages/deu.m3u -o "$work/deu.m3u"
+          curl --fail --silent --show-error --max-time 30 https://iptv-org.github.io/iptv/languages/pol.m3u -o "$work/pol.m3u"
+          python aktivitaet.py "$work/deu.m3u" "$work/pol.m3u" --positivliste \
+            --nur-neuer-pruefstand .github/positivliste-stand.csv \
+            --bericht "$work/report.csv" --playlist-ordner "$work/output"
+          if [[ ! -f "$work/report.csv" ]]; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python - "$work" <<'PY'
+          import csv
+          import sys
+          from pathlib import Path
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Prepare publication
+          work = Path(sys.argv[1])
+          with (work / "report.csv").open(encoding="utf-8-sig", newline="") as file:
+              rows = list(csv.DictReader(file, delimiter=";"))
+          for source in ("deu", "pol"):
+              if not any(row["Liste"] == source and row["Status"] == "aktiv" for row in rows):
+                  raise SystemExit(f"Keine aktiven Treffer für {source}; Veröffentlichung abgebrochen")
+          Path(".github/positivliste-stand.csv").write_text(
+              f'Externer Prüfstand\n{rows[0]["Externer Prüfstand"]}\n', encoding="utf-8"
+          )
+          PY
+          cp "$work/output/de/playlist.m3u" de/playlist.m3u
+          cp "$work/output/pl/playlist.m3u" pl/playlist.m3u
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add de/playlist.m3u pl/playlist.m3u .github/positivliste-stand.csv
+          git commit -m 'Update IPTV playlists from positive list'
+          git push origin HEAD:main
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/configure-pages@v5
+        if: steps.refresh.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+      - name: Pages-Dateien vorbereiten
+        if: steps.refresh.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           mkdir -p public
           cp -r de pl public/
           echo 'IPTV Aktiv - DE & PL' > public/index.html
           touch public/.nojekyll
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.refresh.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         with:
           path: public
-
-      - name: Deploy GitHub Pages
-        uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v4
+        if: steps.refresh.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
