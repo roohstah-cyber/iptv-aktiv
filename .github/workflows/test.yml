@@ -1,0 +1,50 @@
+name: IPTV Aktiv - Generator Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Check Python syntax
+        run: python -m py_compile scripts/update.py
+
+      - name: Validate configuration
+        run: |
+          python -m json.tool config/quality.json > /dev/null
+          python -m json.tool config/sources_de.json > /dev/null
+          python -m json.tool config/sources_pl.json > /dev/null
+
+      - name: Discover IPTV channels
+        run: python scripts/update.py
+
+      - name: Candidate statistics
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          for lang in ("de", "pl"):
+              path = Path(f"work/candidates_{lang}.json")
+              channels = json.loads(path.read_text())
+              print(f"{lang.upper()}: {len(channels)} candidates")
+              print(f"Unique URLs: {len({c['url'] for c in channels})}")
+              print(f"With logos: {sum(bool(c['logo']) for c in channels)}")
+              print(f"With EPG IDs: {sum(bool(c['id']) for c in channels)}")
+              if not channels:
+                  raise SystemExit(f"No candidates for {lang}")
+          PY
